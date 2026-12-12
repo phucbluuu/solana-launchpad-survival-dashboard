@@ -1,0 +1,19 @@
+# Internal build journal: contains personal contact details and internal
+# process notes. Never publish it in the public repo.
+NHAT_KY_BUILD.md
+
+# Run logs and old-round snapshots / raw harvests (internal working state).
+# The locked snapshot data/survival.json IS published.
+data/*.log
+data/megafilter_raw_*.json
+data/new_pools_harvest.json
+data/raw_pools*.json
+data/survival_r*_final.json
+data/survival_v1_run1.json
+
+# Demo video is uploaded separately for the submission link, not via git.
+demo-video.mp4
+
+__pycache__/
+*.pyc
+.env

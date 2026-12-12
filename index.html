@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana Launchpad Survival Dashboard</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Solana Launchpad Survival Dashboard</h1>
+    <p class="sub">The CoinGecko megafilter index almost forgets dead pools after about
+    9 days: among pools still indexed, the share still trading at day 7 rises from
+    0.5% (1 of 205, aged 7 to under 9 days) to 99.1% (326 of 329, aged 15 days or
+    more). No single survival rate can be read off still-indexed data without
+    stating the age condition. Survival is measured from real pool trading
+    activity, not from whether a price page still exists.</p>
+    <p class="meta" id="meta-line">Loading data…</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section>
+    <h2>Launchpad ranking — survival rate (secondary view)</h2>
+    <div class="controls">
+      <label>“Alive now” liquidity threshold
+        <select id="liq-threshold">
+          <option value="0">any liquidity</option>
+          <option value="1000" selected>≥ $1,000 reserve</option>
+          <option value="5000">≥ $5,000 reserve</option>
+          <option value="10000">≥ $10,000 reserve</option>
+        </select>
+      </label>
+    </div>
+    <table id="ranking">
+      <thead>
+        <tr>
+          <th>Launchpad</th><th>Pools sampled</th>
+          <th>7-day cohort (still indexed)</th><th>Alive @ 7d</th><th>Survival 7d (still indexed, Wilson 95%)</th>
+          <th>Median age, 7d cohort</th>
+          <th>30-day cohort (still indexed)</th><th>Alive @ 30d</th><th>Survival 30d (still indexed, Wilson 95%)</th>
+          <th>Alive now (liquidity, still indexed / sampled)</th><th>Median reserve of 30d survivors</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="note">Alive @ 7d / 30d = the pool still traded on or after that day of its life
+    (daily OHLCV volume &gt; 0, CoinGecko onchain data). “Alive now” uses current pool reserve
+    against the threshold above; its denominator is the pools in this snapshot
+    (still indexed, including older carry-over pools), not all pools ever launched.
+    Cohorts: 7d = launched 7–21 days before the snapshot;
+    30d = launched 30–65 days before. Both cohorts cover only pools still indexed
+    (survivorship-biased — see caveat). The ranking is a secondary view, sorted by
+    7-day survival among pools still indexed; the order partly reflects the age
+    composition of each launchpad's sample (see the median-age column — e.g.
+    Pump.fun's 7d cohort is older than Bags.fm's) and the Wilson 95% intervals
+    overlap between neighbouring launchpads, so the order is not a strict verdict.
+    Rates and medians are hidden as “n too small” when a cohort has fewer than
+    10 pools.</p>
+  </section>
+
+  <section>
+    <h2>Survival curve — 30-day cohort</h2>
+    <p class="note">Share of pools still indexed that were trading at each day of age, per launchpad (30-day cohort — see the survivorship caveat under “How to read this”).
+    Every curve sits flat at 100% until about day 23 — that flatness is itself the
+    finding: the index no longer holds the pools that died early, so this chart
+    cannot show the early fall-off. Dashed lines are launchpads with n &lt; 30
+    (letsBONK.fun n=2, Moonshot n=17) and should not be read at face value.</p>
+    <div id="chart"></div>
+    <div class="legend" id="chart-legend"></div>
+  </section>
+
+  <section>
+    <h2>Pools</h2>
+    <div class="controls">
+      <label>Launchpad
+        <select id="lp-filter"><option value="">all launchpads</option></select>
+      </label>
+      <label>Status
+        <select id="status-filter">
+          <option value="">all</option>
+          <option value="alive">alive (traded in last 2 days of its life window)</option>
+          <option value="dead">dead</option>
+        </select>
+      </label>
+    </div>
+    <table id="pools">
+      <thead>
+        <tr>
+          <th>Token</th><th>Launchpad</th><th>Created (UTC)</th><th>Age (days)</th>
+          <th>Reserve now (USD)</th><th>Volume 24h (USD)</th>
+          <th>Last active day</th><th>Alive @7d</th><th>Alive @30d</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="note" id="pool-count"></p>
+  </section>
+
+  <section>
+    <h2>How to read this</h2>
+    <ul class="defs">
+      <li><strong>Survival, not listings.</strong> A token “survives” day <em>h</em> if its pool
+      still had real trading volume on or after day <em>h</em> of its life, measured from daily
+      OHLCV candles. Note the observation window grows with pool age: a 20-day-old
+      pool has had 13 days in which to record a trade after day 7, a pool aged
+      7 to under 9 days only a fraction of that — one more reason pooled rates
+      mix unlike quantities.</li>
+      <li><strong>Sampling caveat (v4, data locked 12 Dec 2026).</strong> Cohort pools are sampled by
+      <em>creation time</em> through the CoinGecko onchain megafilter (Analyst
+      plan): each cohort window is split into 7 hour bands and the newest
+      pages of each band are taken, so the sample is ordered by when pools
+      were created, not by recent trading activity. The locked snapshot
+      holds 1,947 pools, with a 7-day cohort of 912 pools and a 30-day
+      cohort of 810 pools, and the old activity-ordered upper bounds are
+      gone — e.g. Pump.fun 7-day survival is 68.3% (n=420), not the 100%
+      (n=5) the activity-ordered round-2 sample suggested.
+      <strong>Read both rates with care:</strong> each is survival among
+      pools still indexed by the megafilter, not among all pools launched.
+      Creation-time sampling reduces activity-ordering bias, but the index
+      returns almost no pools that stopped trading long before the
+      snapshot — only 3 of the 912 pools in the 7-day cohort had stopped
+      trading more than about 9 days before the snapshot (round 3: 182 of
+      1,039), and 0 of 810 pools in the 30-day cohort died before day 7
+      (0%), versus 378 of 912 (41.4%) in the 7-day cohort. Within the
+      7-day cohort the age gradient is stark: pools aged 7 to under 9 days show
+      1 of 205 (0.5%) alive at day 7, then 34 of 165 (20.6%) at 9 to under
+      11 days, 83 of 114 (72.8%) at 11 to under 13 days, 90 of 99 (90.9%)
+      at 13 to under 15 days, and 326 of 329 (99.1%) at 15 days or more —
+      the older a pool is, the more likely the index still returns it only
+      because it survived. That gradient is the headline finding; the pooled
+      58.6% (534 of 912) is not a headline, because it is set by the age
+      composition of the sample and is survival among pools still
+      indexed, not the share of all launches still trading at day 7;
+      the 30-day rate and curve carry the same bias, more strongly.
+      Two further limits remain: Pump.fun and Raydium LaunchLab are sampled,
+      not enumerated, in both cohort windows, and Meteora DBC in the 7-day
+      window, so their rates carry sampling error;
+      Boop.fun has 0 pools in either cohort window. The 223 old
+      (&gt;65d) pools are carried over from the round-3 snapshot; the
+      2 young (&lt;7d) pools are megafilter pools at the cohort age
+      boundary, not carry-over. The 7-day
+      and 30-day cohorts are different pools launched in different weeks,
+      not the same pools followed over time, so their rates are not directly
+      comparable as a single timeline.</li>
+      <li><strong>One pool = one launch.</strong> The launchpad is the DEX the pool was
+      created on (Pump.fun, letsBONK.fun, Moonshot, Raydium LaunchLab, Meteora DBC,
+      Boop.fun, Bags.fm).</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Data: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko Onchain API</a>
+    (Analyst plan) · Network: Solana · Built for the CoinGecko Long Tail Hackathon
+    (Superteam Earn, Analytics track). Not financial advice.</p>
+  </div>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
